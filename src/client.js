@@ -563,23 +563,6 @@ export class Client {
 		await this._delete(`/api/keys/${keyId}`);
 	}
 
-	// -- rl ------------------------------------------------------------------
-
-	/**
-	 * An RL pool on this origin with this key — the ordinary `RLPool`:
-	 *
-	 *     await client.pool({envDir: './my_env', n: 64});
-	 */
-	async pool(opts = {}) {
-		const { RLPool } = await import('./pool.js');
-		return RLPool.create({ ...opts, url: this.url, apiKey: this._apiKey });
-	}
-
-	async pools() {
-		const body = await this._get('/api/rl/pools');
-		return body?.pools ?? [];
-	}
-
 	// -- transport -----------------------------------------------------------
 
 	_get(routePath, opts) {

@@ -1,19 +1,18 @@
 {
   "name": "boltzlabs",
   "version": "0.1.0",
-  "description": "Sandboxes and RL environments, from JavaScript.",
+  "description": "Sandboxes and code execution, from JavaScript.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
-    ".": "./src/index.js",
-    "./env": "./src/env.js"
+    ".": "./src/index.js"
   },
   "files": ["src", "README.md"],
   "engines": { "node": ">=18" },
   "scripts": {
     "test": "node --test test/*.test.js"
   },
-  "keywords": ["sandbox", "rl", "reinforcement-learning", "boltzlabs"],
+  "keywords": ["sandbox", "code-execution", "boltzlabs"],
   "homepage": "https://boltzlabs.cloud",
   "license": "MIT"
 }

@@ -4,8 +4,7 @@
 // plane.** The control plane binds loopback and is not reachable from the
 // internet; everything public — the dashboard, the CLI, and this SDK — enters
 // through SvelteKit, which proxies `/api/*` and the terminal's WebSocket upgrade
-// to it. `RLPool({direct})` is the one deliberate exception, and it dials a
-// *worker*, not the control plane, from inside the deployment or over a tunnel.
+// to it.
 //
 // The SDK stands on its own: it does not read the CLI's login. Credentials come
 // from the environment, and from a `.env` file next to the code that uses it —
@@ -37,8 +36,8 @@ export const DEFAULT_API_URL = 'https://boltzlabs.cloud';
 
 const DOTENV_NAME = '.env';
 
-// Parsed once per path. A training loop constructs pools and clients freely, and
-// none of them should re-read the filesystem.
+// Parsed once per path. A script constructs clients freely, and none of them
+// should re-read the filesystem.
 const cache = new Map();
 
 /**
@@ -67,7 +66,7 @@ export function findDotenv(start = undefined, name = DOTENV_NAME) {
  * A small dotenv parser: KEY=VALUE, `export` prefixes, # comments, quotes.
  *
  * Deliberately not a dependency. This is thirty lines of well-understood
- * parsing, and an RL SDK asking a user to install a package to read a two-line
+ * parsing, and an SDK asking a user to install a package to read a two-line
  * file would be a worse trade than owning it.
  */
 function parse(file) {

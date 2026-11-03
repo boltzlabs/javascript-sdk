@@ -5,9 +5,9 @@
 // sides. It rides an exec rather than a socket, so it works on a sandbox created
 // with internet off.
 //
-// The writer is the plain ustar one from pack.js — same reasoning as there: the
-// format is a 512-byte header and padded blocks, and a dependency to emit that
-// is not worth the supply chain. The reader below is its counterpart.
+// The writer is a plain ustar one: the format is a 512-byte header and padded
+// blocks, and a dependency to emit that is not worth the supply chain. The
+// reader below is its counterpart.
 
 import { mkdir, readdir, readFile, stat, writeFile, chmod } from 'node:fs/promises';
 import path from 'node:path';

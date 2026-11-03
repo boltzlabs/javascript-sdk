@@ -1,4 +1,4 @@
-// boltzlabs — sandboxes and RL environments, from JavaScript.
+// boltzlabs — sandboxes and code execution, from JavaScript.
 //
 //     import { Sandbox } from 'boltzlabs';
 //
@@ -7,13 +7,6 @@
 //     console.log(String(await sb.exec('pip install requests')));
 //
 //     await sb.delete();                                  // stops the meter
-//
-//     import { RLPool } from 'boltzlabs';
-//
-//     const pool = await RLPool.create({envDir: './my_env', n: 1000});
-//     await pool.reset();
-//     const {rewards, dones} = await pool.step(actions);   // one request, 1000 envs
-//     await pool.close();
 //
 // The key comes from `BOLTZLABS_API_KEY` in the environment or in a `.env`.
 // Nothing else is required.
@@ -34,9 +27,6 @@ export {
 	defaultClient,
 	use
 } from './client.js';
-export { RLPool, Timing } from './pool.js';
-export { serve, ProtocolError } from './env.js';
-export { packEnvDir } from './pack.js';
 export { DEFAULT_API_URL } from './config.js';
 export {
 	APIError,
@@ -45,7 +35,6 @@ export {
 	CapacityError,
 	NotFoundError,
 	PayloadTooLargeError,
-	PoolGoneError,
 	QuotaError,
 	SupersededError,
 	TransportError
@@ -109,9 +98,4 @@ export function environments() {
 /** Machines and prices. `boltz machines`. */
 export function machines() {
 	return defaultClient().machines();
-}
-
-/** Your RL pools. */
-export function pools() {
-	return defaultClient().pools();
 }

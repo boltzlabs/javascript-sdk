@@ -122,28 +122,6 @@ use({ apiKey, url });   // point the default client somewhere else
 new Client({ apiKey, url });   // or hold two at once
 ```
 
-## Example
-
-`examples/dotenv_env` is an agentic RL environment: fix a real python-dotenv bug
-by reading, writing and running the hidden tests (reward 1 only for a real fix).
-`examples/train_loop.js` steps many copies of it with a random agent.
-
-## RL pool startup
-
-`await RLPool.create({ envDir: './examples/dotenv_env', n: 4 })` starts creation and
-polls the saved pool until it is ready. Each public HTTP request is capped at
-60 seconds; `createTimeout` bounds the complete startup (900 seconds by default).
-Startup errors keep the API's status and message. If polling fails or times out,
-the SDK attempts to cancel the pool. If cleanup cannot reach the server, find
-the pool in your dashboard and delete it after reconnecting.
-
-HTTP clients use `POST /api/rl/pools?wait=false` (202), then poll the returned
-`Location` with the same API key once per second. Status is `creating`, `running`
-or `failed`; failures include `error` and `error_status`. `DELETE` cancels pending
-startup. Pending pools reserve quota and expire after 15 minutes, including
-when a control-plane restart interrupts startup. The original synchronous POST
-remains available for older clients; internal worker calls are unchanged.
-
 ## Errors
 
 Separated by what you can do about them. The one worth catching by itself is
