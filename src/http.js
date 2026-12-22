@@ -10,7 +10,7 @@
 
 import { TransportError, fromStatus } from './errors.js';
 
-export const USER_AGENT = 'boltzlabs-js/0.1.0';
+export const USER_AGENT = 'boltzlabs-js/0.1.1';
 
 /** One reusable session against one origin. */
 export class Session {
@@ -117,7 +117,7 @@ export class Session {
 		const headers = { ...this.headers };
 		if (payload !== undefined) headers['Content-Type'] = contentType ?? 'application/octet-stream';
 
-		let res;
+		let res, buf;
 		try {
 			res = await fetch(this.url(routePath), {
 				method,
@@ -125,13 +125,14 @@ export class Session {
 				body: payload,
 				signal: AbortSignal.timeout(Math.round(seconds * 1000))
 			});
+			// Read in here too: a download that breaks off fails now, not above.
+			buf = new Uint8Array(await res.arrayBuffer());
 		} catch (err) {
 			const why =
 				err?.name === 'TimeoutError' ? `timed out after ${seconds}s` : String(err?.message ?? err);
 			throw new TransportError(`${method} ${routePath}: ${why}`);
 		}
 
-		const buf = new Uint8Array(await res.arrayBuffer());
 		if (!res.ok) {
 			const text = new TextDecoder().decode(buf);
 			let decoded = null;

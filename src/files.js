@@ -12,6 +12,8 @@
 import { mkdir, readdir, readFile, stat, writeFile, chmod } from 'node:fs/promises';
 import path from 'node:path';
 
+import { TransportError } from './errors.js';
+
 const BLOCK = 512;
 
 function octal(value, width) {
@@ -79,6 +81,56 @@ export async function packPath(local) {
 	return Buffer.concat(chunks);
 }
 
+/** A name in a header: what comes before the first NUL. */
+const text = (bytes) => bytes.toString('utf8').replace(/\0.*$/s, '');
+
+/** The full path a pax header gives the next entry, or ''. */
+function paxPath(data) {
+	let found = '';
+	for (let at = 0; at < data.length; ) {
+		const space = data.indexOf(' ', at); // each record is "<length> <key>=<value>\n"
+		const length = parseInt(data.toString('ascii', at, space), 10);
+		if (space < 0 || !(length > 0)) break;
+		const record = data.toString('utf8', space + 1, at + length - 1);
+		if (record.startsWith('path=')) found = record.slice('path='.length);
+		at += length;
+	}
+	return found;
+}
+
+/**
+ * Every entry of a whole tar. One that was cut off, inside a file or between two
+ * of them, is an error: the files after the cut would be missing without a word.
+ * A finished tar ends in two blocks of zeros.
+ */
+function readEntries(buf) {
+	const entries = [];
+	let long = ''; // a path over 100 characters comes in an entry of its own, before its file
+	for (let off = 0; off + BLOCK <= buf.length; ) {
+		const head = buf.subarray(off, off + BLOCK);
+		if (head.every((b) => b === 0)) {
+			const next = buf.subarray(off + BLOCK, off + BLOCK * 2);
+			if (next.length === BLOCK && next.every((b) => b === 0)) return entries;
+			break;
+		}
+		const size = parseInt(text(head.subarray(124, 136)).trim(), 8) || 0;
+		const mode = parseInt(text(head.subarray(100, 108)).trim(), 8) || 0o644;
+		const type = head.toString('ascii', 156, 157);
+		const data = buf.subarray(off + BLOCK, off + BLOCK + size);
+		off += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
+
+		if (type === 'L') long = text(data);
+		else if (type === 'x') long = paxPath(data) || long;
+		else if (type !== 'K' && type !== 'g') {
+			const prefix = head.toString('ascii', 257, 263) === 'ustar\0' ? text(head.subarray(345, 500)) : '';
+			const name = text(head.subarray(0, 100));
+			entries.push({ name: long || (prefix ? `${prefix}/${name}` : name), mode, type, data });
+			long = '';
+		}
+	}
+	throw new TransportError('the download was cut off, so nothing was written; try again');
+}
+
 /**
  * Unpack a tar under `dest`.
  *
@@ -89,19 +141,11 @@ export async function packPath(local) {
  * tree followed by a write through it is the same escape in two steps.
  */
 export async function unpackTo(buf, dest) {
+	const entries = readEntries(buf);
 	const root = path.resolve(dest);
 	await mkdir(root, { recursive: true });
 
-	for (let off = 0; off + BLOCK <= buf.length; ) {
-		const head = buf.subarray(off, off + BLOCK);
-		if (head.every((b) => b === 0)) break; // end of archive
-
-		const name = head.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
-		const size = parseInt(head.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim(), 8) || 0;
-		const mode = parseInt(head.subarray(100, 108).toString('ascii').replace(/\0.*$/, '').trim(), 8) || 0o644;
-		const type = head.subarray(156, 157).toString('ascii');
-		off += BLOCK;
-
+	for (const { name, mode, type, data } of entries) {
 		const target = path.resolve(root, name);
 		if (target !== root && !target.startsWith(root + path.sep)) {
 			throw new Error(`refusing archive entry outside ${dest}: ${JSON.stringify(name)}`);
@@ -111,11 +155,9 @@ export async function unpackTo(buf, dest) {
 			await mkdir(target, { recursive: true });
 		} else if (type === '0' || type === '\0' || type === '') {
 			await mkdir(path.dirname(target), { recursive: true });
-			await writeFile(target, buf.subarray(off, off + size));
+			await writeFile(target, data);
 			await chmod(target, mode & 0o777);
 		}
 		// links (types 1, 2) and everything else are skipped deliberately
-
-		off += size + (size % BLOCK === 0 ? 0 : BLOCK - (size % BLOCK));
 	}
 }

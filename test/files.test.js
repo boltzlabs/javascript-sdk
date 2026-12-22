@@ -49,3 +49,50 @@ test('an entry that climbs out of the destination is refused', async () => {
 	await assert.rejects(() => unpackTo(tar, path.join(dest, 'sub')), /outside/);
 	assert.ok(!existsSync(path.join(dest, 'escaped.txt')), 'wrote above the destination');
 });
+
+/** One tar entry, the way Linux tar writes it. */
+function entry(name, body, type = '0') {
+	const data = Buffer.from(body);
+	const head = Buffer.alloc(512);
+	head.write(name, 0, 100, 'utf8');
+	head.write('0000644\0', 100, 8, 'ascii');
+	head.write(data.length.toString(8).padStart(11, '0') + '\0', 124, 12, 'ascii');
+	head.write(type, 156, 1, 'ascii');
+	head.write('ustar  \0', 257, 8, 'ascii');
+	return Buffer.concat([head, data, Buffer.alloc((512 - (data.length % 512)) % 512)]);
+}
+
+test('a download that was cut off is refused and writes nothing', async () => {
+	const files = Buffer.concat([
+		entry('a.txt', 'hello'),
+		entry('zeros.bin', Buffer.alloc(2048)),
+		entry('b.txt', 'world')
+	]);
+	const whole = Buffer.concat([files, Buffer.alloc(1024)]);
+	const dest = path.join(await scratch(), 'out');
+	for (let cut = 0; cut < whole.length; cut += 64) {
+		await assert.rejects(() => unpackTo(whole.subarray(0, cut), dest), /cut off/, `${cut} bytes`);
+	}
+	assert.ok(!existsSync(dest));
+
+	// tar itself fills its last record with more zeros.
+	await unpackTo(Buffer.concat([whole, Buffer.alloc(8192)]), dest);
+	assert.equal(await readFile(path.join(dest, 'b.txt'), 'utf8'), 'world');
+});
+
+test('paths over 100 characters keep their names', async () => {
+	const dir = 'app/' + 'long'.repeat(25);
+	const pax = ` path=${dir}/two.txt\n`;
+	const length = pax.length + String(pax.length + 3).length;
+	const tar = Buffer.concat([
+		entry('././@LongLink', `${dir}/one.txt\0`, 'L'),
+		entry(`${dir}/one.txt`.slice(0, 100), '1'),
+		entry('PaxHeaders/two.txt', `${length}${pax}`, 'x'),
+		entry(`${dir}/two.txt`.slice(0, 100), '2'),
+		Buffer.alloc(1024)
+	]);
+	const dest = await scratch();
+	await unpackTo(tar, dest);
+	assert.equal(await readFile(path.join(dest, dir, 'one.txt'), 'utf8'), '1');
+	assert.equal(await readFile(path.join(dest, dir, 'two.txt'), 'utf8'), '2');
+});
