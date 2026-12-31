@@ -26,7 +26,8 @@ test('the listing calls, end to end', async () => {
 
 		assert.equal((await client.me()).email, 'a@b.c');
 		assert.deepEqual((await client.sandboxes()).map((s) => s.id), ['sb-123']);
-		assert.deepEqual((await client.environments()).map(String), ['base', 'python']);
+		assert.deepEqual((await client.images()).map(String), ['base', 'python']);
+		assert.deepEqual((await client.environments()).map(String), ['base', 'python']); // its first name
 		assert.deepEqual((await client.machines()).map(String), ['small']);
 		assert.equal((await client.sandbox('sb-123')).id, 'sb-123');
 
@@ -275,7 +276,7 @@ test('creating a sandbox names only what was asked for', async () => {
 	});
 	try {
 		const client = new Client({ url: stub.url, apiKey: 'k' });
-		const sb = await client.createSandbox({ environment: 'python', internet: true });
+		const sb = await client.createSandbox({ image: 'python', internet: true });
 
 		const [req] = stub.seen;
 		assert.equal(req.body.machine, 'small');
@@ -285,6 +286,14 @@ test('creating a sandbox names only what was asked for', async () => {
 		assert.ok(!('name' in req.body));
 		assert.ok(!('idleTimeoutSecs' in req.body));
 		assert.equal(sb.id, 'sb-new');
+		assert.equal(sb.image, 'python');
+		assert.equal(sb.environment, 'python');
+
+		// The word before `image`; programs written with it go on.
+		await client.createSandbox({ environment: 'node' });
+		assert.equal(stub.seen.at(-1).body.environment, 'node');
+		await client.createSandbox();
+		assert.equal(stub.seen.at(-1).body.environment, 'base');
 	} finally {
 		await stub.close();
 	}

@@ -13,7 +13,7 @@ import { BoltzLabsError } from './errors.js';
 import { Session } from './http.js';
 
 const DEFAULT_MACHINE = 'small';
-const DEFAULT_ENVIRONMENT = 'base';
+const DEFAULT_IMAGE = 'base';
 
 /**
  * A deadline for a call that runs the caller's code.
@@ -83,8 +83,8 @@ export class ExecResult {
 	}
 }
 
-/** The runtime and coding-agent images available to new sandboxes. */
-export class Environment {
+/** What a new sandbox can start with: a runtime or a coding agent. */
+export class Image {
 	constructor(name, isDefault = false) {
 		this.name = name;
 		this.default = isDefault;
@@ -189,7 +189,7 @@ export class APIKey {
  * A sandbox.
  *
  *     const sb = await Sandbox.create();                        // small / base
- *     const sb = await Sandbox.create({environment: 'python'});
+ *     const sb = await Sandbox.create({image: 'python'});
  *
  *     await sb.delete();                                        // stops the meter
  *
@@ -209,16 +209,18 @@ export class Sandbox {
 
 	static async create({
 		machine = DEFAULT_MACHINE,
-		environment = DEFAULT_ENVIRONMENT,
+		image = DEFAULT_IMAGE,
 		name = null,
 		internet = null,
 		idleTimeout = null,
 		maxLifetime = null,
 		client = null,
-		timeout = 300
+		timeout = 300,
+		environment = null
 	} = {}) {
 		const c = client ?? defaultClient();
-		const body = { machine, environment };
+		// `environment` is the first name of `image`, and still that of the API.
+		const body = { machine, environment: environment ?? image };
 		if (name) body.name = name;
 		if (internet !== null) body.internet = Boolean(internet);
 		if (idleTimeout !== null) body.idleTimeoutSecs = Math.trunc(idleTimeout);
@@ -253,7 +255,7 @@ export class Sandbox {
 
 	/** Destroy it. This is what stops the meter. */
 	/**
-	 * Copy a local file or directory into the sandbox. `boltz cp <src> <id>:<dst>`.
+	 * Copy a local file or directory into the sandbox. `boltz sandbox cp <src> <id>:<dst>`.
 	 *
 	 * Uploading `./src` lands it as `<remote>/src`, the way scp does.
 	 *
@@ -274,7 +276,7 @@ export class Sandbox {
 	}
 
 	/**
-	 * Copy a path out of the sandbox. `boltz cp <id>:<src> <dst>`.
+	 * Copy a path out of the sandbox. `boltz sandbox cp <id>:<src> <dst>`.
 	 *
 	 * @param {string} remote
 	 * @param {string} [local]
@@ -373,7 +375,7 @@ export class Sandbox {
 		this.name = d.name ?? '';
 		this.status = d.status ?? '';
 		this.machine = d.machine ?? '';
-		this.environment = d.environment ?? '';
+		this.image = d.environment ?? '';
 		this.vcpus = Number(d.vcpus ?? 0);
 		this.memoryMb = Number(d.memoryMb ?? 0);
 		this.diskGb = Number(d.diskGb ?? 0);
@@ -386,6 +388,11 @@ export class Sandbox {
 		// newer backend does not need a new SDK release to be usable.
 		this.raw = d;
 		return this;
+	}
+
+	/** The first name of `image`. */
+	get environment() {
+		return this.image;
 	}
 
 	static _attach(d, client) {
@@ -533,9 +540,15 @@ export class Client {
 		return (body?.sandboxes ?? []).map((s) => Sandbox._attach(s, this));
 	}
 
-	async environments() {
+	/** What a sandbox can start with. `boltz sandbox images`. */
+	async images() {
 		const body = await this._get('/api/environments');
-		return (body?.environments ?? []).map((e) => new Environment(e.name ?? '', Boolean(e.default)));
+		return (body?.environments ?? []).map((e) => new Image(e.name ?? '', Boolean(e.default)));
+	}
+
+	/** The first name of `images()`. */
+	environments() {
+		return this.images();
 	}
 
 	async machines() {

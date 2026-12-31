@@ -10,7 +10,7 @@
 
 import { TransportError, fromStatus } from './errors.js';
 
-export const USER_AGENT = 'boltzlabs-js/0.1.1';
+export const USER_AGENT = 'boltzlabs-js/0.1.2';
 
 /** One reusable session against one origin. */
 export class Session {

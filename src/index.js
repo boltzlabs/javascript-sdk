@@ -18,7 +18,8 @@
 export {
 	APIKey,
 	Client,
-	Environment,
+	Image,
+	Image as Environment,
 	ExecResult,
 	Language,
 	Machine,
@@ -40,7 +41,7 @@ export {
 	TransportError
 } from './errors.js';
 
-export const VERSION = '0.1.1';
+export const VERSION = '0.1.2';
 
 import { defaultClient } from './client.js';
 
@@ -53,13 +54,13 @@ export function me() {
 	return defaultClient().me();
 }
 
-/** Your sandboxes. `boltz ls`. */
+/** Your sandboxes. `boltz sandbox ls`. */
 export function sandboxes() {
 	return defaultClient().sandboxes();
 }
 
 /**
- * One sandbox by id. `boltz status <id>`.
+ * One sandbox by id. `boltz sandbox status <id>`.
  *
  * The counterpart to creating one: `Sandbox.create(...)` creates, this reaches
  * something the platform already assigned an id to.
@@ -69,7 +70,7 @@ export function sandbox(id) {
 }
 
 /**
- * Run one piece of code and get back what it printed. `boltz run`.
+ * Run one piece of code and get back what it printed. `boltz exec`.
  *
  *     await execute('print(sum(range(101)))', {language: 'python'});
  *     await execute({file: 'train.py', language: 'python'});
@@ -85,17 +86,22 @@ export function executeBatch(submissions, opts) {
 	return defaultClient().executeBatch(submissions, opts);
 }
 
-/** The language codes execution accepts. `boltz languages`. */
+/** The language codes execution accepts. `boltz exec languages`. */
 export function languages() {
 	return defaultClient().languages();
 }
 
-/** What a sandbox can ship with. `boltz environments`. */
-export function environments() {
-	return defaultClient().environments();
+/** What a sandbox can start with. `boltz sandbox images`. */
+export function images() {
+	return defaultClient().images();
 }
 
-/** Machines and prices. `boltz machines`. */
+/** The first name of `images()`. */
+export function environments() {
+	return images();
+}
+
+/** Machines and prices. `boltz sandbox machines`. */
 export function machines() {
 	return defaultClient().machines();
 }

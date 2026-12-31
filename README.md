@@ -41,7 +41,7 @@ platform has assigned it an id, and a constructor cannot await that.
 ```js
 const sb = await Sandbox.create({
   machine: 'medium',          // small | medium | large
-  environment: 'python',      // base | python | node | …
+  image: 'python',            // base | python | node | …
   name: 'trainer',
   internet: true
 });
@@ -61,7 +61,7 @@ await sb.delete();
 the case that otherwise leaves a machine billing until someone notices.
 
 ```js
-await Sandbox.withSandbox({ environment: 'python' }, async (sb) => {
+await Sandbox.withSandbox({ image: 'python' }, async (sb) => {
   (await sb.exec('echo hi')).check();
 });
 ```
@@ -110,13 +110,13 @@ Batch waits default to 21 minutes to allow workers to start; set `timeoutMs` to 
 ## Everything else
 
 ```js
-import { me, sandboxes, sandbox, environments, machines, Client, use } from 'boltzlabs';
+import { me, sandboxes, sandbox, images, machines, Client, use } from 'boltzlabs';
 
 await me();             // who your key belongs to      (boltz auth status)
-await sandboxes();      // everything you have running  (boltz ls)
-await sandbox(id);      // one of them, by id           (boltz status <id>)
-await environments();   // runtime and coding-agent images (boltz environments)
-await machines();       // machines and prices          (boltz machines)
+await sandboxes();      // everything you have running  (boltz sandbox ls)
+await sandbox(id);      // one of them, by id           (boltz sandbox status <id>)
+await images();         // runtime and coding-agent images (boltz sandbox images)
+await machines();       // machines and prices          (boltz sandbox machines)
 
 use({ apiKey, url });   // point the default client somewhere else
 new Client({ apiKey, url });   // or hold two at once
@@ -131,7 +131,7 @@ Separated by what you can do about them. The one worth catching by itself is
 import { CapacityError, QuotaError } from 'boltzlabs';
 
 try {
-  await Sandbox.create({ environment: 'python' });
+  await Sandbox.create({ image: 'python' });
 } catch (err) {
   if (err instanceof CapacityError) { /* nothing took it — retryable */ }
   if (err instanceof QuotaError)    { /* an account limit is in the way */ }

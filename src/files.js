@@ -1,4 +1,4 @@
-// File transfer to and from a sandbox — the SDK half of `boltz cp`.
+// File transfer to and from a sandbox — the SDK half of `boltz sandbox cp`.
 //
 // The wire format is a tar stream, which is what lets one request carry a whole
 // tree with its layout intact, and it is what the `/fs` endpoint speaks on both
